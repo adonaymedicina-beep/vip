@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Análise Inteligente 360 — Mobile Slides</title>
+
+  <style>
+    :root{
+      --bg:#0b1020;
+      --text:#e9eefc;
+      --muted:#a9b4d6;
+      --accent:#7aa2ff;
+      --accent2:#52f2c2;
+      --danger:#ff6b6b;
+      --ok:#54e39a;
+      --shadow: 0 18px 55px rgba(0,0,0,.35);
+      --radius:18px;
+      --border: rgba(233,238,252,.12);
+      --cardbg: rgba(11,16,32,.45);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:
+        radial-gradient(900px 600px at 20% 10%, rgba(122,162,255,.25), transparent 55%),
+        radial-gradient(900px 600px at 80% 30%, rgba(82,242,194,.18), transparent 60%),
+        radial-gradient(900px 600px at 50% 90%, rgba(255,107,107,.12), transparent 60%),
+        var(--bg);
+      overflow:hidden; /* scroll acontece dentro do .content */
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      touch-action: pan-y;
+    }
+
+    .app{
+      height: 100svh;
+      display:flex;
+      flex-direction:column;
+      padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
+    }
+
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:10;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:12px 14px;
+      backdrop-filter: blur(8px);
+      background: rgba(11,16,32,.35);
+      border-bottom: 1px solid rgba(233,238,252,.10);
+    }
+
+    .brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .logo{
+      width:32px;height:32px;border-radius:10px;flex:0 0 auto;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 10px 25px rgba(122,162,255,.22);
+    }
+    .brand-title{ min-width:0; display:flex; flex-direction:column; line-height:1.15; }
+    .brand-title strong{ font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .brand-title span{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .progressWrap{ display:flex; align-items:center; gap:10px; min-width:140px; }
+    .progress{
+      width:90px; height:8px;
+      background: rgba(233,238,252,.12);
+      border-radius:999px; overflow:hidden;
+    }
+    .progress > i{
+      display:block; height:100%; width:0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius:999px; transition: width .2s ease;
+    }
+    .counter{ font-size:12px; color:var(--muted); width:52px; text-align:right; }
+
+    .stage{
+      flex:1;
+      min-height:0; /* ESSENCIAL pra permitir scroll interno */
+      padding:10px 14px 14px;
+      display:flex;
+    }
+
+    .slider{
+      width:100%;
+      height:100%;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      background: rgba(17,26,51,.72);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .track{
+      height:100%;
+      display:flex;
+      transform: translateX(0);
+      transition: transform .28s ease;
+      will-change: transform;
+    }
+
+    .slide{
+      flex:0 0 100%;
+      width:100%;
+      height:100%;
+      position:relative;
+      padding: 16px;
+      overflow:hidden;
+    }
+    .slide::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(600px 260px at 15% 20%, rgba(122,162,255,.18), transparent 60%),
+        radial-gradient(600px 260px at 85% 15%, rgba(82,242,194,.14), transparent 60%),
+        radial-gradient(600px 260px at 70% 95%, rgba(255,107,107,.10), transparent 62%);
+      pointer-events:none;
+      z-index:0;
+    }
+
+    /* ✅ ROLAGEM REAL NO iPHONE */
+    .content{
+      position:relative;
+      z-index:1;
+      height:100%;
+      min-height:0;
+
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+
+      overflow-y:auto;
+      overflow-x:hidden;
+      -webkit-overflow-scrolling: touch;
+
+      overscroll-behavior: contain;
+      padding: 2px 10px 22px 2px; /* espaço no fim */
+      touch-action: pan-y;
+    }
+
+    .content::-webkit-scrollbar{ width:6px; }
+    .content::-webkit-scrollbar-thumb{ background: rgba(233,238,252,.20); border-radius:999px; }
+    .content::-webkit-scrollbar-track{ background: rgba(233,238,252,.06); border-radius:999px; }
+
+    .kicker{
+      font-size:12px;
+      color:var(--muted);
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      margin:0;
+    }
+    .title{
+      margin:0;
+      letter-spacing:-.02em;
+      line-height:1.1;
+      font-weight:900;
+      font-size: clamp(22px, 6.2vw, 34px);
+    }
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      line-height:1.45;
+      font-size: clamp(14px, 3.7vw, 16px);
+    }
+
+    .stack{ display:flex; flex-direction:column; gap:12px; }
+
+    .card{
+      background: var(--cardbg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card h3{ margin:0 0 10px 0; font-size:15px; letter-spacing:.2px; font-weight:900; }
+    ul{ margin:0; padding-left:18px; }
+    li{ margin:8px 0; }
+
+    .pillrow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(233,238,252,.14);
+      background: rgba(233,238,252,.06);
+      font-size: 13px;
+      white-space:nowrap;
+    }
+    .dot{ width:10px; height:10px; border-radius:999px; background: var(--accent); box-shadow:0 0 0 4px rgba(122,162,255,.14); }
+    .dot.ok{ background: var(--ok); box-shadow:0 0 0 4px rgba(84,227,154,.14); }
+    .dot.warn{ background: var(--danger); box-shadow:0 0 0 4px rgba(255,107,107,.12); }
+    .dot.alt{ background: var(--accent2); box-shadow:0 0 0 4px rgba(82,242,194,.14); }
+
+    .flow{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+    .step{
+      display:grid;
+      grid-template-columns: 40px 1fr;
+      gap:10px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(233,238,252,.10);
+      background: rgba(233,238,252,.04);
+    }
+    .num{
+      width:40px; height:40px;
+      border-radius:14px;
+      display:grid; place-items:center;
+      font-weight:900;
+      color:#071026;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+    .label{ font-weight:900; margin:2px 0 4px 0; }
+    .desc{ margin:0; color:var(--muted); font-size:13px; line-height:1.35; }
+
+    .tableCard{ border:1px solid rgba(233,238,252,.12); border-radius:14px; overflow:hidden; }
+    .row{ padding:10px 12px; border-bottom:1px solid rgba(233,238,252,.10); background: rgba(233,238,252,.03); }
+    .row:last-child{ border-bottom:none; }
+    .row strong{ display:block; font-weight:900; margin-bottom:4px; }
+    .row span{ color:var(--muted); display:block; }
+
+    .footer{
+      padding: 10px 14px 14px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .btns{ display:flex; gap:10px; }
+    button{
+      appearance:none;
+      border:none;
+      background: rgba(233,238,252,.08);
+      color: var(--text);
+      border: 1px solid rgba(233,238,252,.14);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight:900;
+      cursor:pointer;
+    }
+    button:active{ transform: translateY(1px); }
+
+    @media (min-width: 900px){
+      .stage{ padding:18px; }
+      .slide{ padding: 28px; }
+      .stack.two{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        align-items:start;
+      }
+      .progress{ width:180px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" aria-label="Apresentação mobile">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="brand-title">
+          <strong>Análise Inteligente 360</strong>
+          <span>Arraste para o lado • Role para baixo</span>
+        </div>
+      </div>
+
+      <div class="progressWrap">
+        <div class="progress" aria-label="Progresso"><i id="bar"></i></div>
+        <div class="counter" id="counter">1/9</div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="slider" id="slider">
+        <div class="track" id="track">
+
+          <!-- Slide 1 -->
+          <section class="slide" data-title="Capa">
+            <div class="content">
+              <p class="kicker">PROJETO</p>
+              <h2 class="title">Análise Inteligente 360</h2>
+              <p class="subtitle">Padroniza fotos, detecta avarias e gera <b>croqui automático (IA)</b> + <b>resumo organizado</b> com evidências.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>O que entrega</h3>
+                  <div class="pillrow">
+                    <span class="pill"><span class="dot ok"></span> Checklist obrigatório</span>
+                    <span class="pill"><span class="dot"></span> Qualidade mínima (IA)</span>
+                    <span class="pill"><span class="dot alt"></span> Croqui automático</span>
+                    <span class="pill"><span class="dot ok"></span> Resumo de avarias</span>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3>Princípio do produto</h3>
+                  <ul>
+                    <li>Não é vistoria completa — é <b>análise das fotos</b> e <b>mapeamento de avarias</b>.</li>
+                    <li>A IA <b>detecta</b> e <b>marca</b> as avarias no croqui automaticamente.</li>
+                    <li>Padroniza evidências e evita retrabalho de novas fotos.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <p class="subtitle" style="margin-top:4px;">Dica: se tiver mais conteúdo, <b>role para baixo</b> dentro do slide.</p>
+            </div>
+          </section>
+
+          <!-- Slide 2 -->
+          <section class="slide" data-title="Problema">
+            <div class="content">
+              <p class="kicker">DOR</p>
+              <h2 class="title">O problema que resolve</h2>
+              <p class="subtitle">Sem padrão, a qualidade das fotos varia por operador — isso gera dúvida, contestação e retrabalho.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>Hoje acontece</h3>
+                  <div class="pillrow">
+                    <span class="pill"><span class="dot warn"></span> Fotos faltando</span>
+                    <span class="pill"><span class="dot warn"></span> Escuras/borradas</span>
+                    <span class="pill"><span class="dot warn"></span> Enquadramento ruim</span>
+                    <span class="pill"><span class="dot warn"></span> Avarias inconsistentes</span>
+                  </div>
+                  <ul style="margin-top:10px;">
+                    <li>Inconsistência entre equipes</li>
+                    <li>Mais contestação</li>
+                    <li>Retrabalho de novas fotos</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>Impacto</h3>
+                  <ul>
+                    <li>Maior tempo de ciclo</li>
+                    <li>Risco de omissão</li>
+                    <li>Perda de credibilidade</li>
+                    <li>Mais custo por processo</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 3 -->
+          <section class="slide" data-title="Como funciona">
+            <div class="content">
+              <p class="kicker">SOLUÇÃO</p>
+              <h2 class="title">Como funciona (3 partes)</h2>
+              <p class="subtitle">Escopo fechado: fotos obrigatórias + croqui automático (IA) + resumo de avarias.</p>
+
+              <div class="stack">
+                <div class="card">
+                  <h3>1) Fotos obrigatórias (bloqueio)</h3>
+                  <ul>
+                    <li>Checklist fixo por operação</li>
+                    <li>Operador só avança com todas as fotos</li>
+                    <li>IA valida qualidade mínima (nitidez/iluminação/legibilidade)</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>2) Croqui automático (IA)</h3>
+                  <ul>
+                    <li>A IA identifica as avarias nas imagens</li>
+                    <li>Marca automaticamente no croqui (por vista e região)</li>
+                    <li>Organiza por tipo (risco, amassado, quebra, trinca…)</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>3) Resumo de avarias com IA</h3>
+                  <ul>
+                    <li>Consolida fotos aprovadas + croqui automático</li>
+                    <li>Organiza em resumo único e padronizado</li>
+                    <li>Facilita revisão, comparação e decisão</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 4 -->
+          <section class="slide" data-title="Fotos obrigatórias">
+            <div class="content">
+              <p class="kicker">ETAPA 1</p>
+              <h2 class="title">Fotos obrigatórias</h2>
+              <p class="subtitle">O operador só conclui a etapa de fotos se todas estiverem OK.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>Exemplo de checklist</h3>
+                  <div class="tableCard" role="table" aria-label="Checklist de fotos (mobile)">
+                    <div class="row"><strong>Frente</strong><span>Carro inteiro no quadro</span></div>
+                    <div class="row"><strong>Traseira</strong><span>Placa legível</span></div>
+                    <div class="row"><strong>Lateral direita</strong><span>Sem corte</span></div>
+                    <div class="row"><strong>Lateral esquerda</strong><span>Distância padrão</span></div>
+                    <div class="row"><strong>Teto</strong><span>Sem sombras fortes</span></div>
+                    <div class="row"><strong>Odômetro</strong><span>Números nítidos</span></div>
+                    <div class="row"><strong>Chassi (VIN)</strong><span>Caracteres legíveis</span></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3>IA valida automaticamente</h3>
+                  <ul>
+                    <li>Nitidez (reprova borrado)</li>
+                    <li>Iluminação mínima</li>
+                    <li>Legibilidade (placa / VIN / odômetro)</li>
+                    <li>Enquadramento (carro completo)</li>
+                  </ul>
+                  <div class="pillrow">
+                    <span class="pill"><span class="dot ok"></span> Evita retrabalho</span>
+                    <span class="pill"><span class="dot"></span> Padrão único</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 5 -->
+          <section class="slide" data-title="Croqui automático">
+            <div class="content">
+              <p class="kicker">ETAPA 2</p>
+              <h2 class="title">Croqui automático (IA)</h2>
+              <p class="subtitle">A IA detecta e mapeia as avarias automaticamente no croqui do veículo.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>Como a IA faz</h3>
+                  <div class="flow">
+                    <div class="step">
+                      <div class="num">1</div>
+                      <div><div class="label">Entende a vista</div><p class="desc">Classifica: frente, traseira, lateral, teto.</p></div>
+                    </div>
+                    <div class="step">
+                      <div class="num">2</div>
+                      <div><div class="label">Detecta a avaria</div><p class="desc">Risco, amassado, quebra, trinca e outras.</p></div>
+                    </div>
+                    <div class="step">
+                      <div class="num">3</div>
+                      <div><div class="label">Localiza na região</div><p class="desc">Converte posição da foto para a área do croqui.</p></div>
+                    </div>
+                    <div class="step">
+                      <div class="num">4</div>
+                      <div><div class="label">Marca automaticamente</div><p class="desc">Pontos no croqui + lista com tipo e evidência.</p></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3>Saída do croqui</h3>
+                  <ul>
+                    <li>Avarias por vista/região</li>
+                    <li>Classificação por tipo</li>
+                    <li>Lista única com referência de foto</li>
+                    <li>Padronização (menos subjetividade)</li>
+                  </ul>
+                  <div class="pillrow">
+                    <span class="pill"><span class="dot alt"></span> Automático</span>
+                    <span class="pill"><span class="dot ok"></span> Consistente</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 6 -->
+          <section class="slide" data-title="Resumo">
+            <div class="content">
+              <p class="kicker">ETAPA 3</p>
+              <h2 class="title">Resumo de avarias com IA</h2>
+              <p class="subtitle">Consolida evidências e organiza avarias em um resumo único, claro e padronizado.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>Entradas</h3>
+                  <ul>
+                    <li>Fotos obrigatórias aprovadas</li>
+                    <li>Croqui automático gerado pela IA</li>
+                    <li>Metadados: data/hora/local/operador</li>
+                    <li>Identificação do veículo (placa/VIN)</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>Saída (Resumo organizado)</h3>
+                  <ul>
+                    <li>Lista de avarias por região</li>
+                    <li>Galeria fotográfica por ângulo</li>
+                    <li>Croqui com avarias destacadas</li>
+                    <li>Estrutura padronizada para comparação</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Estrutura sugerida</h3>
+                <div class="tableCard" role="table" aria-label="Estrutura do resumo (mobile)">
+                  <div class="row"><strong>Identificação</strong><span>Veículo, placa, VIN, data/hora, local, operador</span></div>
+                  <div class="row"><strong>Evidências</strong><span>Fotos aprovadas + metadados</span></div>
+                  <div class="row"><strong>Croqui</strong><span>Croqui automático + lista detalhada de avarias</span></div>
+                  <div class="row"><strong>Resumo</strong><span>Organização das avarias por área do veículo</span></div>
+                  <div class="row"><strong>Observações</strong><span>Campo para comentários internos</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 7 -->
+          <section class="slide" data-title="Perguntas">
+            <div class="content">
+              <p class="kicker">VALOR</p>
+              <h2 class="title">Perguntas-chave</h2>
+              <p class="subtitle">Explicação direta do valor do projeto (sem “onde”).</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>PORQUE É IMPORTANTE?</h3>
+                  <ul>
+                    <li>Evita retrabalho de novas fotos e perda de tempo.</li>
+                    <li>Padroniza evidências e reduz dúvidas/contestação.</li>
+                    <li>A IA mapeia avarias automaticamente, reduzindo omissões.</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>O QUE É IMPORTANTE?</h3>
+                  <ul>
+                    <li>Fotos completas e com qualidade mínima garantida.</li>
+                    <li>Detecção e mapeamento automático no croqui.</li>
+                    <li>Resumo final único, claro e padronizado.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 8 -->
+          <section class="slide" data-title="Fluxo">
+            <div class="content">
+              <p class="kicker">PROCESSO</p>
+              <h2 class="title">Fluxo de ponta a ponta</h2>
+              <p class="subtitle">Checklist → IA valida → IA mapeia → resumo final.</p>
+
+              <div class="card">
+                <div class="flow">
+                  <div class="step">
+                    <div class="num">1</div>
+                    <div><div class="label">Iniciar análise</div><p class="desc">Operador identifica o veículo e inicia o registro.</p></div>
+                  </div>
+                  <div class="step">
+                    <div class="num">2</div>
+                    <div><div class="label">Checklist de fotos</div><p class="desc">Sem fotos obrigatórias, não avança.</p></div>
+                  </div>
+                  <div class="step">
+                    <div class="num">3</div>
+                    <div><div class="label">Validação IA</div><p class="desc">Aprova/reprova (escuro/borrado/legibilidade).</p></div>
+                  </div>
+                  <div class="step">
+                    <div class="num">4</div>
+                    <div><div class="label">Croqui automático</div><p class="desc">IA marca as avarias no croqui automaticamente.</p></div>
+                  </div>
+                  <div class="step">
+                    <div class="num">5</div>
+                    <div><div class="label">Resumo de avarias</div><p class="desc">Sistema organiza evidências em um resumo único.</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Slide 9 -->
+          <section class="slide" data-title="Escopo">
+            <div class="content">
+              <p class="kicker">ESCOPO</p>
+              <h2 class="title">Escopo do projeto</h2>
+              <p class="subtitle">Resumo objetivo do que entra e do que não entra.</p>
+
+              <div class="stack two">
+                <div class="card">
+                  <h3>Inclui</h3>
+                  <ul>
+                    <li>Checklist de fotos com bloqueio</li>
+                    <li>IA para qualidade mínima</li>
+                    <li>IA para detectar avarias + gerar croqui</li>
+                    <li>Resumo final de avarias organizado</li>
+                  </ul>
+                  <div class="pillrow">
+                    <span class="pill"><span class="dot ok"></span> Escopo fechado</span>
+                    <span class="pill"><span class="dot"></span> Operacional</span>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3>Não inclui</h3>
+                  <ul>
+                    <li>Vistoria completa</li>
+                    <li>Laudo cautelar assinado</li>
+                    <li>Diagnóstico mecânico</li>
+                    <li>Decisão final automática</li>
+                  </ul>
+                  <p class="subtitle" style="margin-top:8px;">Foco: <b>evidências</b> e <b>padronização</b> para apoiar decisões humanas.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div>📱 Arraste para o lado • Role no conteúdo</div>
+      <div class="btns">
+        <button id="prev" type="button" aria-label="Slide anterior">←</button>
+        <button id="next" type="button" aria-label="Próximo slide">→</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const track = document.getElementById('track');
+    const slides = Array.from(track.querySelectorAll('.slide'));
+    const bar = document.getElementById('bar');
+    const counter = document.getElementById('counter');
+    const slider = document.getElementById('slider');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+
+    // --- tiny “test cases” (console) ---
+    function assert(cond, msg){
+      if (!cond) {
+        console.error('❌ Test failed:', msg);
+      } else {
+        console.log('✅', msg);
+      }
+    }
+
+    assert(!!track, '#track existe');
+    assert(slides.length > 0, 'Existe pelo menos 1 slide');
+    assert(!!bar && !!counter, 'Barra e contador existem');
+
+    let idx = 0;
+
+    function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+
+    function show(i){
+      idx = clamp(i, 0, slides.length - 1);
+      track.style.transition = 'transform .28s ease';
+      track.style.transform = `translateX(${-idx * 100}%)`;
+      counter.textContent = `${idx+1}/${slides.length}`;
+      bar.style.width = (((idx+1)/slides.length)*100).toFixed(1) + '%';
+
+      const content = slides[idx].querySelector('.content');
+      if (content) content.scrollTop = 0;
+    }
+
+    function next(){ show(idx+1); }
+    function prev(){ show(idx-1); }
+
+    prevBtn.addEventListener('click', prev);
+    nextBtn.addEventListener('click', next);
+
+    // ✅ Swipe NÃO captura toque dentro do conteúdo rolável
+    let startX=0, startY=0, dx=0, isDown=false;
+
+    slider.addEventListener('touchstart', (e)=>{
+      if (e.target && e.target.closest && e.target.closest('.content')) return;
+      if (!e.touches || e.touches.length !== 1) return;
+
+      isDown = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      track.style.transition = 'none';
+    }, {passive:true});
+
+    slider.addEventListener('touchmove', (e)=>{
+      if (!isDown || !e.touches || e.touches.length !== 1) return;
+      const x = e.touches[0].clientX;
+      const y = e.touches[0].clientY;
+      dx = x - startX;
+      const dy = y - startY;
+
+      // se for mais vertical, deixa rolar o slide
+      if (Math.abs(dy) > Math.abs(dx)) return;
+
+      const pct = (dx / slider.clientWidth) * 100;
+      track.style.transform = `translateX(${(-idx*100) + pct}%)`;
+    }, {passive:true});
+
+    slider.addEventListener('touchend', ()=>{
+      if (!isDown) return;
+      isDown = false;
+      track.style.transition = 'transform .28s ease';
+
+      const threshold = Math.min(80, slider.clientWidth * 0.18);
+      let nextIdx = idx;
+      if (dx <= -threshold) nextIdx = idx + 1;
+      else if (dx >= threshold) nextIdx = idx - 1;
+
+      show(nextIdx);
+    });
+
+    document.addEventListener('keydown', (e)=>{
+      const k = e.key.toLowerCase();
+      if (k === 'arrowright' || k === ' ') { e.preventDefault(); next(); }
+      if (k === 'arrowleft') { e.preventDefault(); prev(); }
+    });
+
+    show(0);
+  </script>
+</body>
+</html>
